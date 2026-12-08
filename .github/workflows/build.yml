@@ -1,38 +1,80 @@
 
-name: CI
+name: Compilar Calculadora Android
 
 on:
   push:
-    branches: [ main ]
-
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
 
     container:
       image: ghcr.io/kivy/buildozer:latest
 
     steps:
-      - name: Checkout repository
+      - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Cache Buildozer
-        uses: actions/cache@v4
-        with:
-          path: |
-            .buildozer
-            /github/home/.buildozer
-          key: buildozer-${{ hashFiles('buildozer.spec') }}
-          restore-keys: |
-            buildozer-
+      - name: Preparar Android SDK
+        shell: bash
+        run: |
+          set -e
 
-      - name: Build APK
-        run: yes | buildozer android debug
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
 
-      - name: Upload APK
+          mkdir -p "$SDK_ROOT"
+
+          echo "Buscando sdkmanager..."
+
+          SDKMANAGER="$(command -v sdkmanager || true)"
+
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find / -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "No se encontró sdkmanager."
+            exit 1
+          fi
+
+          echo "sdkmanager encontrado en: $SDKMANAGER"
+
+          # Instalar herramientas estables
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+          # Aceptar licencias
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
+
+          # Verificar que AIDL esté instalado
+          AIDL="$SDK_ROOT/build-tools/35.0.0/aidl"
+
+          if [ ! -f "$AIDL" ]; then
+            echo "No se encontró AIDL en $AIDL"
+            exit 1
+          fi
+
+          chmod +x "$AIDL"
+
+          echo "AIDL instalado correctamente."
+          "$AIDL" --version
+
+      - name: Compilar APK
+        shell: bash
+        run: |
+          yes | buildozer android debug
+
+      - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: calculadora-apk
           path: bin/*.apk
+          if-no-files-found: error
