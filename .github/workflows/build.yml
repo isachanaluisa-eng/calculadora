@@ -18,6 +18,11 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Preparar main.py e icono
         run: |
           if [ ! -f main.py ]; then
@@ -30,15 +35,19 @@ jobs:
               exit 1
             fi
           fi
-          if [ -f "icono calculadora.jpeg" ]; then
-            cp "icono calculadora.jpeg" icono.jpeg
-          fi
+          pip install pillow
+          python - <<'EOF'
+          from PIL import Image
+          import glob
+          cands = glob.glob("icono*.jp*g") + glob.glob("icono*.png")
+          print("Iconos encontrados:", cands)
+          if cands:
+              Image.open(cands[0]).convert("RGBA").resize((512, 512)).save("icono_app.png")
+              print("icono_app.png creado")
+          else:
+              raise SystemExit("ERROR: no se encontro el icono")
+          EOF
           ls -la
-
-      - name: Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
 
       - name: Java 17
         uses: actions/setup-java@v4
