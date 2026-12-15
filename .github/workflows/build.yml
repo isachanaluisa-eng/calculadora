@@ -45,15 +45,29 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-v2-${{ hashFiles('buildozer.spec') }}
-          restore-keys: buildozer-v2-
+          key: buildozer-v3-${{ hashFiles('buildozer.spec') }}
+          restore-keys: buildozer-v3-
 
-      # Buildozer intenta instalar build-tools;38.0.0rc1 (no existe) y se queda sin AIDL.
-      # Dejamos build-tools 34.0.0 ya instalado en la carpeta que Buildozer revisa.
+      # Si un intento anterior dejo un SDK incompleto, se borra para que Buildozer lo descargue de nuevo
+      - name: Limpiar SDK incompleto
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          if [ -d "$SDK" ] && [ ! -f "$SDK/tools/bin/sdkmanager" ]; then
+            echo "SDK incompleto, se elimina"
+            rm -rf "$SDK"
+          fi
+
+      # Primera pasada: Buildozer descarga SDK/NDK. Puede fallar en AIDL (pide build-tools 38.0.0rc1, que no existe).
+      - name: Descargar SDK y NDK (primera pasada)
+        run: buildozer -v android debug || echo "Primera pasada terminada (se esperaba fallo de AIDL)"
+
+      # Ahora que el SDK existe, dejamos build-tools 34.0.0 (con AIDL) donde Buildozer lo busca.
       - name: Preparar build-tools (AIDL)
         run: |
           set -e
-          DEST="$HOME/.buildozer/android/platform/android-sdk/build-tools"
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          test -f "$SDK/tools/bin/sdkmanager"
+          DEST="$SDK/build-tools"
           mkdir -p "$DEST"
           SRC="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           if [ -d "$SRC/build-tools/34.0.0" ]; then
@@ -61,8 +75,7 @@ jobs:
             cp -r "$SRC/build-tools/34.0.0" "$DEST/34.0.0"
           else
             yes | "$SRC/cmdline-tools/latest/bin/sdkmanager" \
-              --sdk_root="$HOME/.buildozer/android/platform/android-sdk" \
-              "build-tools;34.0.0"
+              --sdk_root="$SDK" "build-tools;34.0.0"
           fi
           ls "$DEST"
           test -f "$DEST/34.0.0/aidl"
