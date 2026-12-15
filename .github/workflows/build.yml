@@ -11,6 +11,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      # CMake 4.x rechaza proyectos antiguos (cmake_minimum_required < 3.5); esto lo permite
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
