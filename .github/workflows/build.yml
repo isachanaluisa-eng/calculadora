@@ -83,7 +83,25 @@ jobs:
           echo "AIDL listo en $DEST/34.0.0/aidl"
 
       - name: Compilar APK
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer android debug 2>&1 | tee build.log
+
+      - name: Mostrar el error (solo si falla)
+        if: failure()
+        run: |
+          echo "=============== ULTIMAS 80 LINEAS ==============="
+          tail -n 80 build.log || true
+          echo "=============== LINEAS CON ERROR ==============="
+          grep -n -i -E "error|traceback|failed|fatal" build.log | grep -v -E "Wno-|Werror|-fno-" | tail -n 40 || true
+
+      - name: Subir log completo (solo si falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
