@@ -69,7 +69,7 @@ jobs:
       - name: Descargar SDK y NDK (primera pasada)
         run: buildozer -v android debug || echo "Primera pasada terminada (se esperaba fallo de AIDL)"
 
-      - name: Preparar build-tools (AIDL)
+      - name: Preparar build-tools (AIDL) y licencias
         run: |
           set -e
           SDK="$HOME/.buildozer/android/platform/android-sdk"
@@ -88,6 +88,9 @@ jobs:
           test -f "$DEST/34.0.0/aidl"
           chmod +x "$DEST/34.0.0/aidl"
           echo "AIDL listo en $DEST/34.0.0/aidl"
+          # Aceptar licencias del SDK (no falla el paso si algo sale raro)
+          yes | "$SRC/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
 
       - name: Compilar APK
         run: |
@@ -97,10 +100,19 @@ jobs:
       - name: Mostrar el error (solo si falla)
         if: failure()
         run: |
-          echo "=============== ULTIMAS 80 LINEAS ==============="
-          tail -n 80 build.log || true
-          echo "=============== LINEAS CON ERROR ==============="
-          grep -n -i -E "error|traceback|failed|fatal" build.log | grep -v -E "Wno-|Werror|-fno-" | tail -n 40 || true
+          echo "=============== ANTES DE 'Command failed' ==============="
+          LN=$(grep -n "^# Command failed" build.log | tail -n 1 | cut -d: -f1)
+          if [ -n "$LN" ]; then
+            START=$((LN - 80))
+            [ "$START" -lt 1 ] && START=1
+            sed -n "${START},$((LN - 1))p" build.log | cut -c1-300
+          else
+            tail -n 80 build.log | cut -c1-300
+          fi
+          echo "=============== BLOQUE 'What went wrong' (Gradle) ==============="
+          grep -n -A 15 "What went wrong" build.log | cut -c1-300 | tail -n 40 || true
+          echo "=============== OTRAS PISTAS ==============="
+          grep -n -E "FAILURE|Execution failed|BUILD FAILED|Could not|Unsupported|Failed to install|licen" build.log | cut -c1-300 | tail -n 20 || true
 
       - name: Subir log completo (solo si falla)
         if: failure()
