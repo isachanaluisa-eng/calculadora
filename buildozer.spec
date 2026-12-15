@@ -1,34 +1,22 @@
 [app]
-
 title = Calculadora
 package.name = calculadora
-package.domain = org.luisdstech
-
+package.domain = org.test
 source.dir = .
-source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,json
-
-version = 0.1.0
-
-requirements = python3==3.10.5,hostpython3==3.10.5,kivy==2.3.1,kivymd==1.2.0,pillow,materialyoucolor
-
+source.include_exts = py,png,jpg,jpeg,kv,atlas
+version = 0.1
+requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0,kivymd==1.2.0,pillow,requests
 orientation = portrait
 fullscreen = 0
+icon.filename = %(source.dir)s/icono.jpeg
 
-icon.filename = %(source.dir)s/calcu.png
-
-android.api = 33
-android.minapi = 26
+android.api = 34
+android.minapi = 24
 android.ndk = 25b
-android.ndk_api = 26
 android.archs = arm64-v8a
-
 android.accept_sdk_license = True
-android.skip_update = True
-
-p4a.fork = kivy
-p4a.branch = master
+android.allow_backup = True
 
 [buildozer]
-
 log_level = 2
-warn_on_root = 0
+warn_on_root = 1
