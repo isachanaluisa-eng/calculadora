@@ -1,23 +1,25 @@
+import re
 from datetime import datetime
 from kivy.lang import Builder
 from kivy.core.window import Window
+from kivy.utils import platform
 from kivy.properties import StringProperty, ListProperty, BooleanProperty
 from kivymd.app import MDApp
 from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.button import MDIconButton
 from kivymd.uix.behaviors import CircularRippleBehavior
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.label import Label
-from kivy.graphics import Color, Ellipse
 
-Window.size = (360, 760)
+# Solo fijar tamaño de ventana en escritorio (en Android rompe el layout)
+if platform not in ("android", "ios"):
+    Window.size = (360, 760)
 
 KV = '''
 #:import hex kivy.utils.get_color_from_hex
 
 <CalcButton>:
     size_hint: None, None
-    size: dp(72), dp(72)
+    size: dp(68), dp(68)
     font_size: "28sp"
     bold: False
     color: 1, 1, 1, 1
@@ -52,7 +54,7 @@ KV = '''
         adaptive_height: True
 
     MDLabel:
-        text: f"={root.result}"
+        text: "=" + root.result
         font_style: "H6"
         theme_text_color: "Custom"
         text_color: 1, 1, 1, 1
@@ -134,8 +136,8 @@ MDScreen:
                 bg_color: hex("#48484A")
                 on_release: app.add_operator("/")
             CalcButton:
-                text: "⌫"
-                font_size: "22sp"
+                text: "DEL"
+                font_size: "20sp"
                 bg_color: hex("#48484A")
                 on_release: app.backspace()
 
@@ -421,7 +423,8 @@ class CalculatorApp(MDApp):
         self.refresh_history_ui()
 
     def _sanitize(self, expr):
-        return expr.replace("×", "*").replace("÷", "/").replace("−", "-")
+        expr = expr.replace("×", "*").replace("÷", "/").replace("−", "-")
+        return re.sub(r"(?<![\d.])0+(\d)", r"\1", expr)
 
     def _format_number(self, num):
         if isinstance(num, float) and num.is_integer():
@@ -430,4 +433,3 @@ class CalculatorApp(MDApp):
 
 if __name__ == "__main__":
     CalculatorApp().run()
-    
